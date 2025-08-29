@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Crypto Investment Calculator – PDF (v16, mobile)</title>
+<style>
+  :root{
+    --navy:#0f2547; --bg:#f6f8fc; --card:#ffffff; --border:#e6e8ef;
+    --ink:#0f172a; --muted:#6b7280; --accent:#1f3b82;
+    --good-bg:#e8f5ee; --good-border:#b7e4c7; --good-text:#166534;
+    --grid:#e5e7eb; --axis:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+  .wrap{max-width:1200px;margin:28px auto;padding:0 16px}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+  .panel-head{background:var(--navy);color:#fff;border-radius:14px 14px 0 0;padding:12px 16px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .panel-body{padding:16px}
+  .grid{display:grid;gap:12px}
+  @media(min-width:980px){.grid{grid-template-columns:1fr 1fr}}
+  label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+  .field{position:relative}
+  .unit{position:absolute;right:10px;top:35px;color:var(--muted);font-size:12px}
+  input[type="number"],input[type="text"],select{width:100%;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--ink);font-size:16px}
+  input[type="number"]{appearance:textfield}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input[inputmode="decimal"]{font-variant-numeric:tabular-nums}
+  .input-affix{display:flex;align-items:center;gap:6px}
+  .input-affix .prefix{color:var(--muted);font-size:16px;flex:0 0 auto}
+  .input-affix input{flex:1 1 auto}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{font-size:14px;padding:10px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+  .btn.secondary{background:#6b7280;border-color:#6b7280}
+  .helper{font-size:12px;color:var(--muted)}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:1180px){.kpis{grid-template-columns:repeat(6,1fr)}}
+  .tile{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;min-height:74px}
+  .tile .t{font-size:12px;color:var(--muted)}
+  .tile .v{font-weight:800}
+  .tile.good{background:var(--good-bg);border-color:var(--good-border);color:var(--good-text)}
+  .chart-wrap{width:100%;height:55vh;min-height:280px}
+  @media(min-width:900px){.chart-wrap{height:520px}}
+  canvas{width:100% !important;height:100% !important;display:block}
+  table{width:100%;border-collapse:collapse;border:1px solid var(--border)}
+  thead{background:var(--navy);color:#fff}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--border);font-size:14px}
+  th{text-align:left;font-weight:600}
+  tbody tr:nth-child(even){background:rgba(0,0,0,0.02)}
+  .assets{margin-top:10px;border:1px dashed var(--border);border-radius:12px;padding:10px}
+  .asset-row{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr 0.9fr auto;gap:8px;align-items:end;margin-bottom:8px}
+  @media(max-width:900px){.asset-row{grid-template-columns:1fr 1fr} .asset-row .field:last-child{grid-column:1 / -1}}
+  @media(max-width:640px){.grid{grid-template-columns:1fr} .asset-row{grid-template-columns:1fr} .btn{width:100%} .panel-head{gap:8px}}
+  .legend{display:flex;gap:8px;flex-wrap:nowrap;overflow:auto;padding-bottom:2px}
+  .badge{background:#eef2ff;color:#1e40af;border:1px solid #c7d2fe;padding:6px 10px;border-radius:999px;font-size:12px;flex:0 0 auto;cursor:pointer;user-select:none}
+  .badge.muted{opacity:.45}
+  .profile{margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .pill{padding:6px 10px;border-radius:999px;font-weight:700;font-size:12px;border:1px solid var(--border)}
+  .pill.cons{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+  .pill.mod{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
+  .pill.agr{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+  /* Mobile table -> cards */
+  @media(max-width:780px){
+    table thead{display:none}
+    table, tbody, tr, td{display:block;width:100%}
+    table{border:0}
+    tbody tr{background:#fff;border:1px solid var(--border);border-radius:12px;margin:0 0 12px 0;box-shadow:0 1px 1px rgba(0,0,0,.03)}
+    tbody tr + tr{margin-top:12px}
+    td{border:0;border-bottom:1px dashed var(--border);padding:10px 12px;display:flex;justify-content:space-between;gap:12px}
+    td:last-child{border-bottom:0}
+    td::before{content:attr(data-label); color:var(--muted); font-size:12px; white-space:nowrap}
+  }
+  @media print{
+    body{background:#fff}
+    .panel{box-shadow:none}
+    .panel-head{border-radius:0}
+    .no-print{display:none !important}
+    .wrap{max-width:1000px}
+    .chart-wrap{height:480px}
+    footer.print-footer{display:block !important}
+  }
+  footer.print-footer{display:none;text-align:center;font-size:11px;color:#6b7280;margin:18px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="panel">
+    <div class="panel-head">
+      <span>CRYPTO INVESTMENT CALCULATOR</span>
+      <div class="row no-print" style="gap:8px; width:100%; max-width:320px; justify-content:flex-end">
+        <button id="pdfBtn" class="btn" style="flex:1">Download PDF</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="grid">
+        <div class="field">
+          <label>Currency</label>
+          <select id="currency">
+            <option value="ZAR" selected>South African Rand (ZAR)</option>
+            <option value="USD">US Dollar (USD)</option>
+            <option value="EUR">Euro (EUR)</option>
+            <option value="GBP">British Pound (GBP)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Investment Term</label>
+          <input type="number" id="years" value="15" step="1" inputmode="numeric"><span class="unit">years</span>
+        </div>
+        <div class="field">
+          <label>Inflation Assumption</label>
+          <input type="number" id="inflation" value="4" step="0.1" inputmode="decimal"><span class="unit">%</span>
+        </div>
+        <div class="field">
+          <label>Show Real (inflation-adjusted) Values?</label>
+          <select id="realToggle">
+            <option value="no" selected>No — show nominal values</option>
+            <option value="yes">Yes — inflation-adjusted</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="assets">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div class="helper">Optimized for phones — big inputs, stacked rows, swipeable legend. Tap a legend chip to hide/show a line.</div>
+          <div class="row no-print" style="gap:8px">
+            <button id="addRow" class="btn" type="button">+ Add Row</button>
+            <button id="clearAll" class="btn secondary" type="button">Clear All</button>
+          </div>
+        </div>
+        <div id="assetRows"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><span>SUMMARY</span></div>
+    <div class="panel-body">
+      <div class="kpis">
+        <div class="tile"><div class="t">Initial Lump Sums</div><div class="v" id="kpiInitial">—</div></div>
+        <div class="tile"><div class="t">Total Contributions</div><div class="v" id="kpiFlows">—</div></div>
+        <div class="tile good"><div class="t">End Value</div><div class="v" id="kpiEnd">—</div></div>
+        <div class="tile"><div class="t">Net Gain</div><div class="v" id="kpiGain">—</div></div>
+        <div class="tile"><div class="t">Weighted Avg Return</div><div class="v" id="kpiWtd">—</div></div>
+        <div class="tile"><div class="t">Assets</div><div class="v" id="kpiCount">—</div></div>
+      </div>
+      <div class="helper" style="margin-top:8px">Weighted average return uses initial allocations only (excludes monthly flows).</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><span>GROWTH (smooth)</span></div>
+    <div class="panel-body">
+      <div class="chart-wrap"><canvas id="growthChart"></canvas></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><span>POSITION BREAKDOWN</span></div>
+    <div class="panel-body">
+      <div style="overflow:auto">
+        <table id="posTable">
+          <thead>
+            <tr>
+              <th>#</th><th>Crypto</th><th>Initial</th><th>Monthly Contribution</th>
+              <th>Escalation p.a.</th><th>Return p.a.</th><th>End Value</th><th>Net Gain</th>
+              <th>Initial Allocation*</th><th>Final Allocation</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="helper">*Initial allocation is vs initial once-off invested (not including future flows). Final allocation is based on end values.</div>
+        <div class="profile" id="profileBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="print-footer">
+    For illustration only (not financial advice).
+  </footer>
+</div>
+
+<script>
+  (function(){
+    var $ = function(id){ return document.getElementById(id); };
+    var C = {ZAR:'R', USD:'$', EUR:'€', GBP:'£'};
+    var palette = ["#2563eb","#f97316","#16a34a","#dc2626","#7c3aed","#0891b2","#a16207","#c026d3","#0ea5e9","#64748b"];
+    var rows=[], MAX_ROWS=10, chart;
+    var visible = {}; // label -> true/false
+
+    function curSym(){ return C[$('currency').value] || ''; }
+    function money(n, code){
+      try{ return new Intl.NumberFormat('en-ZA',{style:'currency',currency:code,maximumFractionDigits:0}).format(isFinite(n)?n:0); }
+      catch(_){ var v=isFinite(n)?n:0; return (C[code]||'')+v.toFixed(0); }
+    }
+    function num(v){ var x = parseFloat(v); return isFinite(x) ? x : 0; }
+
+    function makeRow(i, name, invested, contrib, esc, ret){
+      var row=document.createElement('div'); row.className='asset-row';
+      row.innerHTML = ''
+       + '<div class="field"><label>Crypto '+(i+1)+' — Name</label><input type="text" value="'+(name||'')+'" placeholder="e.g., BTC, ETH"></div>'
+       + '<div class="field"><label>Initial Amount</label><div class="input-affix"><span class="prefix cur">'+curSym()+'</span><input type="number" step="any" inputmode="decimal" value="'+(invested||0)+'"></div></div>'
+       + '<div class="field"><label>Monthly Contribution</label><div class="input-affix"><span class="prefix cur">'+curSym()+'</span><input type="number" step="any" inputmode="decimal" value="'+(contrib||0)+'"></div></div>'
+       + '<div class="field"><label>Escalation (per year)</label><input type="number" step="any" inputmode="decimal" value="'+(esc||0)+'"><span class="unit">%</span></div>'
+       + '<div class="field"><label>Estimated Return (per year)</label><input type="number" step="any" inputmode="decimal" value="'+(ret||0)+'"><span class="unit">%</span></div>'
+       + '<div class="field"><button type="button" class="btn secondary remove">Remove</button></div>';
+      row.querySelectorAll('input').forEach(function(inp){ inp.addEventListener('input', recalc); });
+      row.querySelector('.remove').addEventListener('click', function(){ row.remove(); rows = rows.filter(function(r){return r!==row;}); renumber(); recalc();});
+      return row;
+    }
+    function renumber(){ Array.prototype.forEach.call(document.querySelectorAll('.asset-row'), function(r,i){ r.querySelector('label').textContent = 'Crypto '+(i+1)+' — Name'; }); }
+    function addRow(name, invested, contrib, esc, ret){
+      if(rows.length>=MAX_ROWS){ alert('You can add up to 10 crypto rows.'); return; }
+      var row = makeRow(rows.length, name||'', invested||0, contrib||0, esc||0, ret||0);
+      $('assetRows').appendChild(row); rows.push(row);
+    }
+    function clearAll(){ rows.forEach(function(r){ r.remove(); }); rows=[]; recalc(); }
+
+    function seriesWithFlows(initial, mContribStart, escPct, ratePa, years, realAdjFn){
+      var months=Math.round(years*12), r=num(ratePa)/100/12;
+      var value=num(initial), contrib=num(mContribStart);
+      var pts=[ value / realAdjFn(0) ];
+      for(var m=1;m<=months;m++){
+        value*=(1+r); value+=contrib;
+        if(m%12===0){ var t=m/12; pts.push(value / realAdjFn(t)); contrib*=(1+num(escPct)/100); }
+      }
+      return pts;
+    }
+    function totalContribReal(mContribStart, escPct, years, realAdjFn){
+      var months=Math.round(years*12), contrib=num(mContribStart);
+      var nom=0, real=0;
+      for(var m=1;m<=months;m++){ nom+=contrib; real+=contrib/realAdjFn(m/12); if(m%12===0){ contrib*=(1+num(escPct)/100); } }
+      return {nominal:nom, real:real};
+    }
+
+    // Monotone cubic smoothing
+    function monoSlopes(xs, ys){
+      var n=xs.length, m=new Array(n-1), t=new Array(n);
+      for(var i=0;i<n-1;i++){ var dx=xs[i+1]-xs[i]; m[i]=(ys[i+1]-ys[i])/dx; }
+      t[0]=m[0]; t[n-1]=m[n-2];
+      for(var j=1;j<n-1;j++){ t[j]=(m[j-1]*m[j] <= 0) ? 0 : (m[j-1]+m[j])/2; }
+      for(var k=0;k<n-1;k++){
+        var a=t[k]/m[k], b=t[k+1]/m[k], s=a*a+b*b;
+        if(s>9){ var tau=3/Math.sqrt(s); t[k]=tau*a*m[k]; t[k+1]=tau*b*m[k]; }
+      }
+      return t;
+    }
+    function drawMonotone(ctx, xs, ys, color, width){
+      if(xs.length<2) return;
+      var t = monoSlopes(xs, ys);
+      ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=width; ctx.lineJoin='round'; ctx.lineCap='round';
+      ctx.moveTo(xs[0], ys[0]);
+      for(var i=0;i<xs.length-1;i++){
+        var x0=xs[i], y0=ys[i], x1=xs[i+1], y1=ys[i+1], h=x1-x0;
+        var c1x=x0+h/3, c1y=y0 + t[i]*h/3, c2x=x1-h/3, c2y=y1 - t[i+1]*h/3;
+        ctx.bezierCurveTo(c1x,c1y,c2x,c2y,x1,y1);
+      }
+      ctx.stroke();
+    }
+
+    function createChart(canvas){
+      var ctx = canvas.getContext('2d');
+      var hoverX=null, data={labels:[], datasets:[], currency:'ZAR'};
+      function draw(){
+        var labels=data.labels, datasets=data.datasets, currency=data.currency;
+        var W=canvas.width=(canvas.clientWidth||1100), H=canvas.height=(canvas.clientHeight||520);
+        ctx.clearRect(0,0,W,H);
+        var m={l:72,r:12,t:16,b:32}, innerW=W-m.l-m.r, innerH=H-m.t-m.b;
+
+        var xs = labels.map(function(_,i){ return m.l + (i/(labels.length-1))*innerW; });
+        var values=[]; datasets.forEach(function(d){ d.data.forEach(function(v){ values.push(v); }); });
+        var minY=Math.min.apply(null, values.concat([0]));
+        var maxY=Math.max.apply(null, values.concat([0]));
+        if(maxY===minY){ maxY=minY+1; }
+        var Y = function(v){ return m.t + innerH - ((v - minY)/(maxY - minY))*innerH; };
+
+        // grid
+        ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue('--grid').trim(); ctx.lineWidth=1; ctx.beginPath();
+        var yT=6; for(var i=0;i<=yT;i++){ var yy=m.t + innerH - (i/yT)*innerH; ctx.moveTo(m.l,yy); ctx.lineTo(W-m.r,yy); }
+        var xStep=Math.max(1,Math.floor(labels.length/8)); for(i=0;i<labels.length;i+=xStep){ var xx=xs[i]; ctx.moveTo(xx,m.t); ctx.lineTo(xx,m.t+innerH); }
+        ctx.stroke();
+
+        // axes labels (compact for mobile)
+        ctx.fillStyle=getComputedStyle(document.body).getPropertyValue('--axis').trim(); ctx.font="12px system-ui";
+        for(i=0;i<=yT;i++){ var v=minY + (i/yT)*(maxY-minY); var yy2=m.t + innerH - (i/yT)*innerH;
+          ctx.fillText(new Intl.NumberFormat('en-ZA',{style:'currency',currency:currency,maximumFractionDigits:0}).format(v), 8, yy2+4); }
+        for(i=0;i<labels.length;i+=xStep){ var xx2=xs[i]; ctx.fillText(labels[i], xx2-4, H-8); }
+
+        // lines
+        datasets.forEach(function(ds,idx){
+          var col = ds.color || palette[idx%palette.length];
+          drawMonotone(ctx, xs, ds.data.map(Y), col, ds.bold?3.0:2.2);
+        });
+
+        // hover
+        if(hoverX!==null){
+          ctx.save();
+          ctx.strokeStyle='#9ca3af'; ctx.setLineDash([4,4]); ctx.beginPath(); ctx.moveTo(hoverX,m.t); ctx.lineTo(hoverX,m.t+innerH); ctx.stroke(); ctx.setLineDash([]);
+          var iidx=Math.round( (hoverX-m.l)/innerW * (labels.length-1) ); if(iidx<0) iidx=0; if(iidx>labels.length-1) iidx=labels.length-1;
+          var lines=['Year '+labels[iidx]];
+          datasets.forEach(function(ds){ lines.push(ds.label+': '+ new Intl.NumberFormat('en-ZA',{style:'currency',currency:currency,maximumFractionDigits:0}).format(ds.data[iidx])); });
+          ctx.font="12px system-ui";
+          var w=0; lines.forEach(function(t){ w=Math.max(w, ctx.measureText(t).width); }); w+=16;
+          var h=lines.length*16+10, bx=hoverX+10, by=m.t+10; if(bx+w>W-10) bx=hoverX-w-12;
+          ctx.fillStyle='rgba(0,0,0,.75)'; ctx.fillRect(bx,by,w,h); ctx.fillStyle='#fff';
+          lines.forEach(function(t,k){ ctx.fillText(t,bx+8,by+18+k*16); });
+          ctx.restore();
+        }
+      }
+      canvas.addEventListener('mousemove', function(e){
+        var r=canvas.getBoundingClientRect(), mx=e.clientX-r.left, my=e.clientY-r.top;
+        var W=canvas.clientWidth, H=canvas.clientHeight; var m={l:72,r:12,t:16,b:32};
+        hoverX = (mx>=m.l && mx<=W-m.r && my>=m.t && my<=H-m.b) ? mx : null;
+        draw();
+      });
+      canvas.addEventListener('mouseleave', function(){ hoverX=null; draw(); });
+      return { setData:function(d){ data=d; draw(); }, redraw:function(){ draw(); } };
+    }
+
+    function classifyInvestor(assets){
+      var totalInit = assets.reduce(function(s,a){ return s + (a.invested||0); }, 0);
+      if(totalInit<=0) return {type:'—',cls:'pill',msg:'Enter initial amounts to classify profile.'};
+      var btcInit=0;
+      assets.forEach(function(a){ var n=(a.name||'').toUpperCase(); if(n.indexOf('BTC')>=0 || n.indexOf('BITCOIN')>=0 || n.indexOf('WBTC')>=0) btcInit+=a.invested||0; });
+      var btcPct=100*btcInit/totalInit, altsPct=100-btcPct;
+      var type='Moderate Crypto Investor', cls='pill mod';
+      if(btcPct>=70){ type='Conservative Crypto Investor'; cls='pill cons'; }
+      else if(btcPct<40){ type='Aggressive Crypto Investor'; cls='pill agr'; }
+      return {type:type,cls:cls, msg:'BTC: '+btcPct.toFixed(1)+'% • Alts: '+altsPct.toFixed(1)+'% (based on initial allocation)'};
+    }
+
+    function recalc(){
+      Array.prototype.forEach.call(document.querySelectorAll('.prefix.cur'), function(n){ n.textContent = curSym(); });
+
+      var years=Math.max(1, (num($('years').value)||1));
+      var inf=num($('inflation').value)||0;
+      var realToggle=$('realToggle').value;
+      var realAdj = function(t){ return (realToggle==='yes' ? Math.pow(1+inf/100, t) : 1); };
+
+      var assets=[];
+      rows.forEach(function(row){
+        var name=row.querySelector('input[type="text"]').value.trim();
+        var nums=row.querySelectorAll('input[type="number"]');
+        var invested=num(nums[0].value);
+        var contrib=num(nums[1].value);
+        var esc=num(nums[2].value);
+        var ret=num(nums[3].value);
+        if(name || invested!==0 || contrib!==0 || ret!==0 || esc!==0){ assets.push({name: name||('Crypto '+(assets.length+1)), invested: invested, contrib:contrib, esc:esc, ret:ret}); }
+      });
+
+      var labels=[], i; for(i=0;i<=years;i++) labels.push(String(i));
+      var series = assets.map(function(a,idx){ return {label:a.name, color:palette[idx%palette.length], data:seriesWithFlows(a.invested,a.contrib,a.esc,a.ret,years,realAdj)}; });
+      var totalPts = labels.map(function(_,i){ var s=0; series.forEach(function(srs){ s += (srs.data[i]||0); }); return s; });
+      var totalSeries = {label:'Total', color:'#111827', data: totalPts, bold:true};
+
+      var dsAll = series.concat([totalSeries]);
+      dsAll.forEach(function(ds){ if(typeof visible[ds.label]==='undefined'){ visible[ds.label]=true; } });
+
+      var code=$('currency').value;
+      var totalInitial=assets.reduce(function(s,a){return s+a.invested;},0);
+      var flowsNom=0, flowsReal=0;
+      assets.forEach(function(a){ var t=totalContribReal(a.contrib,a.esc,years,realAdj); flowsNom+=t.nominal; flowsReal+=t.real; });
+      var endVal= totalPts[totalPts.length-1] || 0;
+      var flowsDisp=(realToggle==='yes')?flowsReal:flowsNom;
+      var netGain=endVal-totalInitial-flowsDisp;
+      var wtdRet = 0;
+      if(totalInitial!==0){ assets.forEach(function(a){ wtdRet += (a.invested/totalInitial) * (a.ret||0); }); }
+
+      $('kpiInitial').textContent = money(totalInitial, code);
+      $('kpiFlows').textContent = money(flowsDisp, code);
+      $('kpiEnd').textContent   = money(endVal, code);
+      $('kpiGain').textContent  = money(netGain, code);
+      $('kpiWtd').textContent   = (isFinite(wtdRet)? Math.round(wtdRet*10)/10 : 0).toFixed(1) + '%';
+      $('kpiCount').textContent = String(assets.length);
+
+      var tbody=$('posTable').querySelector('tbody'); tbody.innerHTML='';
+      var finalTotal = endVal || 1;
+      assets.forEach(function(a,idx){
+        var end=series[idx].data[series[idx].data.length-1] || 0;
+        var initialAlloc= totalInitial!==0? 100*a.invested/totalInitial : 0;
+        var finalAlloc = finalTotal!==0? 100*end/finalTotal : 0;
+        var t=totalContribReal(a.contrib,a.esc,years,realAdj); var flows=(realToggle==='yes')?t.real:t.nominal;
+        var gain=end-a.invested-flows;
+        var tr=document.createElement('tr');
+        function td(label, html){ var td=document.createElement('td'); td.setAttribute('data-label',label); td.innerHTML=html; return td; }
+        tr.appendChild(td('#', (idx+1)));
+        tr.appendChild(td('Crypto', a.name));
+        tr.appendChild(td('Initial', money(a.invested,code)));
+        tr.appendChild(td('Monthly Contribution', money(a.contrib,code)+'/m'));
+        tr.appendChild(td('Escalation p.a.', (Math.round((a.esc||0)*10)/10).toFixed(1)+'%'));
+        tr.appendChild(td('Return p.a.', (Math.round((a.ret||0)*10)/10).toFixed(1)+'%'));
+        tr.appendChild(td('End Value', money(end,code)));
+        tr.appendChild(td('Net Gain', money(gain,code)));
+        tr.appendChild(td('Initial Allocation*', initialAlloc.toFixed(1)+'%'));
+        tr.appendChild(td('Final Allocation', finalAlloc.toFixed(1)+'%'));
+        tbody.appendChild(tr);
+      });
+
+      var p = classifyInvestor(assets);
+      var box=$('profileBox'); box.innerHTML=''; var pill=document.createElement('span'); pill.className=p.cls; pill.textContent=p.type;
+      var txt=document.createElement('span'); txt.textContent=' — '+p.msg; box.appendChild(pill); box.appendChild(txt);
+
+      var legend=$('legend'); legend.innerHTML='';
+      dsAll.forEach(function(ds){
+        var b=document.createElement('span'); b.className='badge'; b.textContent=ds.label;
+        if(!visible[ds.label]) b.classList.add('muted');
+        b.addEventListener('click', function(){
+          visible[ds.label] = !visible[ds.label];
+          b.classList.toggle('muted', !visible[ds.label]);
+          updateChart();
+        });
+        legend.appendChild(b);
+      });
+
+      function updateChart(){
+        var filtered = dsAll.filter(function(d){ return visible[d.label]; });
+        chart.setData({labels:labels, datasets: filtered, currency: code});
+      }
+      updateChart();
+    }
+
+    function init(){
+      // Prefill 3 cryptos with zeros
+      addRow('BTC', 0, 0, 0, 0);
+      addRow('ETH', 0, 0, 0, 0);
+      addRow('SOL', 0, 0, 0, 0);
+
+      ['change','input'].forEach(function(ev){
+        $('currency').addEventListener(ev, recalc);
+        $('years').addEventListener(ev, recalc);
+        $('inflation').addEventListener(ev, recalc);
+        $('realToggle').addEventListener(ev, recalc);
+      });
+      $('addRow').addEventListener('click', function(){ addRow('', 0, 0, 0, 0); recalc(); });
+      $('clearAll').addEventListener('click', clearAll);
+      $('pdfBtn').addEventListener('click', function(){ window.print(); });
+
+      chart = createChart($('growthChart'));
+      recalc();
+
+      var t; window.addEventListener('resize', function(){ clearTimeout(t); t=setTimeout(function(){ chart && chart.redraw(); }, 100); });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  })();
+</script>
+</body>
+</html>
